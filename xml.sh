@@ -1,35 +1,54 @@
 #!/bin/bash
 
-#verificare daca exita fisierul trimis ca paremetru la linia de comanda
+#directorul in care se afla scriptul, ca sa putem apela scripturile asociate indiferent din ce folder este rulat xml.sh
+dir="$(dirname "$0")"
+
+#afiseaza mesajul de utilizare
+utilizare() {
+    echo "Utilizare: $(basename "$0") <fisier.xml> [-validate] [-list] [-get <tag>] [-set <cale> <valoare>] [-insert <cale> <element>] [-prettify]"
+}
+
+#verificare daca exista fisierul trimis ca parametru la linia de comanda
 if [ $# -lt 1 ]; then
+    utilizare
     exit 1
 fi
 
 file="$1"
 shift
 
+if [ ! -f "$file" ]; then
+    echo "Fisierul nu exista: $file"
+    utilizare
+    exit 1
+fi
+
+if [ $# -lt 1 ]; then
+    utilizare
+    exit 1
+fi
 
 tag=""
 item=""
 valoare=""
 
-out="$(./validate.sh "$file" | tr -d '\r\n')"
+out="$("$dir/validate.sh" "$file" | tr -d '\r\n')"
 
 if [[ "$out" == "XML Invalid" ]]; then
     echo "XML Invalid"
-    exit 0
+    exit 1
 fi
 
-
+status=0
 
 while [ $# -gt 0 ]; do
     case "$1" in
         -validate)
-            ./validate.sh "$file"
+            "$dir/validate.sh" "$file"
             shift
-            ;;  
+            ;;
         -list)
-            ./list.sh "$file"
+            "$dir/list.sh" "$file"
             shift
             ;;
         -set)
@@ -40,7 +59,7 @@ while [ $# -gt 0 ]; do
 
             item="$2"
             valoare="$3"
-            ./set.sh "$file" "$item" "$valoare"
+            "$dir/set.sh" "$file" "$item" "$valoare"
             shift 3
             ;;
         -get)
@@ -49,7 +68,7 @@ while [ $# -gt 0 ]; do
                 exit 1
             fi
             tag="$2"
-            ./prettify.sh "$file" | ./get.sh "$tag"
+            "$dir/prettify.sh" "$file" | "$dir/get.sh" "$tag"
             shift 2
             ;;
        -insert)
@@ -57,19 +76,22 @@ while [ $# -gt 0 ]; do
                 echo "Parametrii invalizi"
                 exit 1
             fi
-            item="$2"
-            tag="$3"
-            ./insert.sh "$file" "$item" "$tag"
+            tag="$2"
+            item="$3"
+            "$dir/insert.sh" "$file" "$tag" "$item"
             shift 3
            ;;
         -prettify)
-            ./prettify.sh "$file" 
+            "$dir/prettify.sh" "$file"
             shift
             ;;
         *)
+            echo "Optiune necunoscuta: $1"
+            utilizare
+            status=1
             shift
             ;;
     esac
 done
 
-exit 1
+exit $status
