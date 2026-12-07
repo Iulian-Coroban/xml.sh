@@ -1,0 +1,8 @@
+<root>
+  <!-- comentariu simplu -->
+  <item>
+    <name>Mar</name>
+    <!-- al doilea comentariu -->
+    <price>10</price>
+  </item>
+</root>
