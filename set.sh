@@ -9,6 +9,9 @@ cale="$2"
 #valoarea cu care o modificam
 x="$3"
 
+#facem escape la valoarea noua pentru caracterele speciale din sed (\, & si delimitatorul |) ca sa nu strice inlocuirea
+x_sed="$(printf '%s' "$x" | sed -e 's/[\&|]/\\&/g')"
+
 #o copie a caii din fisier o sa ne trebuiasca la final la afisare
 cale_afis="$2"
 
@@ -18,10 +21,10 @@ tag_arr=()
 #lista cu indexi
 index_arr=()
 
-#adancimea setata la minus 1 pentru ca ea este incrementata imediat ce este gasit un tag deshis
+#adancimea setata la minus 1 pentru ca ea este incrementata imediat ce este gasit un tag deschis
 adancime=-1
 
-#elementul curent pleaca de la pozitia 0 pentru ca pima pozitie intr un array este 0
+#elementul curent pleaca de la pozitia 0 pentru ca prima pozitie intr un array este 0
 element_curent=0
 
 inside_value=0
@@ -54,7 +57,7 @@ while [[ "$cale" =~ ^([^/]+)(/.*)?$ ]]; do
     cale="${rest#/}"
 done
 
-#calculeaza targetul la care trebuie sa ajugem pentru a schimba valoare acela fiind lungimea tag_arr - 1 deoarece aceea este lungimea caii care ne este pasata drept paramerru la lina de comanda
+#calculeaza targetul la care trebuie sa ajungem pentru a schimba valoare acela fiind lungimea tag_arr - 1 deoarece aceea este lungimea caii care ne este pasata drept parametru la linia de comanda
 target=$((${#tag_arr[@]} - 1))
 
 
@@ -96,7 +99,7 @@ while IFS= read -r linie; do
         #verificam daca am intalnit un tag de deschidere
         if [[ "$tag" != /* ]]; then
             ((adancime+=1))
-            #verificam daca adincimea este egala cu numarul de ordine al elementului curent adica pozitia pe care o ocupa elementul curent in array
+            #verificam daca adancimea este egala cu numarul de ordine al elementului curent adica pozitia pe care o ocupa elementul curent in array
             if (( adancime == element_curent )); then
                 if [[ "${tag_arr[$element_curent]}" == "$tag_name" ]]; then
                     #verificam daca indexul elementului curent este 1 daca da putem inainta pe cale altfel trebuie sa intram in skip mode
@@ -105,7 +108,7 @@ while IFS= read -r linie; do
                         #daca elementul curent este egal cu targetul atunci e bine yaaay am ajuns unde planuiam
                         if (( element_curent == target )); then
                             if [[ "$linie_out" =~ \<"$tag_name"\>.*\<\/"$tag_name"\> ]]; then
-                                linie_out="$(sed -E "s|(<$tag_name>[[:space:]]*)[^<]*([[:space:]]*</$tag_name>)|\1$x\2|" <<< "$linie_out")"
+                                linie_out="$(sed -E "s|(<$tag_name>[[:space:]]*)[^<]*([[:space:]]*</$tag_name>)|\1$x_sed\2|" <<< "$linie_out")"
                                 echo "Valoarea a fost schimbata la calea: $cale_afis"
                                 flag=1
                             elif [[ "$linie_out" =~ \<"$tag_name"\> ]]; then
