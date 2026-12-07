@@ -14,7 +14,7 @@ pop() {
     unset 'stack[-1]'
 }
 
-#functia prelucreaza are rolul de a inspecta tag urile trimise ca parametru 
+#functia prelucreaza are rolul de a inspecta tag urile trimise ca parametru
 prelucreaza(){
     local tag="$1"
     #aici verificam daca tag ul este inchidere
@@ -33,26 +33,40 @@ prelucreaza(){
             pop
         fi
     else
+        #verificam daca tag ul este auto-inchis (de forma <tag/> sau <tag atribut="x"/>), caz in care nu va avea un tag de inchidere separat
+        local auto_inchis=0
+        if [[ "${tag: -1}" == "/" ]]; then
+            auto_inchis=1
+            tag="${tag%/}"
+        fi
         #impartim tag ul in tag name si atribute tocmai pentru faptul ca tag urile de deschidere pot avea atribute
         tag_name="${tag%% *}"
         atribute="${tag#"$tag_name"}"
         if [[ -n "$atribute" ]]; then
-            #cu ajutorul unei expresii regulate verificam daca atributele sunt bine scrise(un atribut in xml trebuie sa fie de forma: atribut="ceva" incorect atribut=1 spre exemplu)
-            if ! [[ "$atribute" =~ ^([[:space:]]+[a-zA-Z_][a-zA-Z0-9_-]*=\"[^\"]*\")+$ ]]; then
+            #cu ajutorul unei expresii regulate verificam daca atributele sunt bine scrise(un atribut in xml trebuie sa fie de forma: atribut="ceva" sau atribut='ceva', incorect atribut=1 spre exemplu)
+            if ! [[ "$atribute" =~ ^([[:space:]]+[a-zA-Z_][a-zA-Z0-9_-]*=(\"[^\"]*\"|\'[^\']*\'))+$ ]]; then
                 echo "XML Invalid"
                 exit 1
             fi
         fi
-        #punem numele tag ului pe stiva
-        push "$tag_name"
+        #daca tag ul este auto-inchis nu il punem pe stiva, nu asteapta un tag de inchidere separat
+        if (( auto_inchis == 0 )); then
+            #punem numele tag ului pe stiva
+            push "$tag_name"
+        fi
     fi
 }
-#iteram prin fisier linie cu linie 
+#iteram prin fisier linie cu linie
 while IFS= read -r linie; do
     #iteram prin fisier pentru a identifica tagurile(tot cu ajutorul unei expresii regulate identificam un tag ca fiind ceva intre "<" si ">")
     while [[ "$linie" =~ \<([^>]*)\> ]]; do
         #cu ajutorul BASH_REMATCH[1] scoatem doar ce este in interiorul la "<" si ">"
         tag="${BASH_REMATCH[1]}"
+        #ignoram declaratia xml (<?xml ... ?>) si comentariile (<!-- ... -->), nu sunt tag uri care trebuie puse pe stiva
+        if [[ "$tag" == "?"* || "$tag" == "!--"* ]]; then
+            linie="${linie#*>}"
+            continue
+        fi
         prelucreaza "$tag"
         linie="${linie#*>}"
     done
